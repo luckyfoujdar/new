@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A citizen profile stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user ID from Firebase Auth" },
+        "email": { "type": "string", "description": "The email address of the citizen" },
+        "fullName": { "type": "string", "description": "The full legal name of the citizen" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The profile registration timestamp" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "An appointment booked for a specific municipal service.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "description": "The unique booking ID" },
+        "userId": { "type": "string", "description": "The owner of this booking" },
+        "serviceId": { "type": "string", "description": "The service ID referencing the municipal directory" },
+        "serviceName": { "type": "string", "description": "The name of the service" },
+        "date": { "type": "string", "description": "The date of appointment" },
+        "time": { "type": "string", "description": "The time slot of appointment" },
+        "comments": { "type": "string", "description": "Citizen comments or notes" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed"], "description": "Status of the appointment" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["bookingId", "userId", "serviceId", "serviceName", "date", "time", "status"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Feedback and ratings left by citizens for municipal services.",
+      "type": "object",
+      "properties": {
+        "feedbackId": { "type": "string", "description": "The unique feedback ID" },
+        "userId": { "type": "string", "description": "The user who left the feedback" },
+        "userName": { "type": "string", "description": "The name of the citizen who left the feedback" },
+        "serviceId": { "type": "string", "description": "The ID of the municipal service being rated" },
+        "serviceName": { "type": "string", "description": "The name of the municipal service" },
+        "rating": { "type": "number", "minimum": 1, "maximum": 5, "description": "Rating score from 1 to 5" },
+        "comment": { "type": "string", "description": "Text feedback from the citizen" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["feedbackId", "userId", "userName", "serviceId", "serviceName", "rating", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of registered citizen profiles."
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Collection of booked appointments."
+    },
+    "/feedbacks/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Collection of feedback and ratings for services."
+    }
+  }
+}

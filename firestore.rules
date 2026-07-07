@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable, hardened global helpers
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 2. Users Collection (PII Protection & Identity Integrity)
+    match /users/{userId} {
+      allow get: if isOwner(userId) || (isSignedIn() && request.auth.token.email == 'luckyfoujdarr@gmail.com');
+      allow list: if isSignedIn() && request.auth.token.email == 'luckyfoujdarr@gmail.com'; // Admin can list users
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && request.resource.data.keys().hasAll(['uid', 'email', 'fullName', 'createdAt'])
+        && request.resource.data.keys().size() == 4
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.fullName is string;
+
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName']);
+
+      allow delete: if false; // Profiles cannot be deleted directly
+    }
+
+    // 3. Bookings Collection
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com');
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com');
+
+      allow create: if isSignedIn()
+        && isValidId(bookingId)
+        && request.resource.data.keys().hasAll(['bookingId', 'userId', 'serviceId', 'serviceName', 'date', 'time', 'comments', 'status', 'createdAt'])
+        && request.resource.data.keys().size() == 9
+        && (request.resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com')
+        && request.resource.data.serviceId is string
+        && request.resource.data.serviceName is string
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.comments is string
+        && request.resource.data.status in ['pending', 'confirmed', 'completed'];
+
+      allow update: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com')
+        && (request.resource.data.userId == resource.data.userId || request.auth.token.email == 'luckyfoujdarr@gmail.com')
+        && request.resource.data.bookingId == resource.data.bookingId
+        && request.resource.data.serviceId == resource.data.serviceId
+        && request.resource.data.serviceName == resource.data.serviceName
+        && (request.auth.token.email == 'luckyfoujdarr@gmail.com' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['date', 'time', 'comments', 'status']));
+
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com');
+    }
+
+    // 4. Feedbacks Collection
+    match /feedbacks/{feedbackId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isValidId(feedbackId)
+        && request.resource.data.keys().hasAll(['feedbackId', 'userId', 'userName', 'serviceId', 'serviceName', 'rating', 'comment', 'createdAt'])
+        && request.resource.data.keys().size() == 8
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userName is string
+        && request.resource.data.serviceId is string
+        && request.resource.data.serviceName is string
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.createdAt is string;
+
+      allow update: if false; // Feedbacks are final, or delete and recreate
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.token.email == 'luckyfoujdarr@gmail.com');
+    }
+  }
+}

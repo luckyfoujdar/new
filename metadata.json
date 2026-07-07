@@ -1,0 +1,6 @@
+{
+  "name": "Civic Connect Platform",
+  "description": "A GenAI-powered platform for citizens to access public services, report civic issues, check document requirements, and receive multilingual support from an AI companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
